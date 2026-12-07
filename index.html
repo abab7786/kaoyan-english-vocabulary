@@ -41,7 +41,40 @@ function draw(){shown=false;let g=list[idx];if(!g){$("meta").textContent="本轮
 $("meta").textContent=(idx+1)+" / "+list.length+" · "+g.id+" · "+(g.deck==="near"?"意思相近词":"相似易混词");$("front").textContent=g.title.replace(/^\d+\.\s*/,"").replace(/^G\d+\s*/,"");$("sub").textContent=g.deck==="near"?"记整体意思即可，不必纠结细微差别":g.reason;$("back").textContent=answer(g);$("back").classList.add("hidden")}
 const ROOT_MEANINGS={act:"做、行动",form:"形状、形成",port:"携带",tract:"拉、引导",spect:"看、观察",struct:"建造、结构",dict:"说、命令",duc:"引导、带来",mit:"送、派",mov:"移动",ject:"投掷、抛",vis:"看",vid:"看",aud:"听",phon:"声音",graph:"写、记录",scrib:"写",cred:"相信",cept:"拿、接受",cap:"拿、抓",press:"压",gress:"走、行进",serv:"服务、保持",pend:"悬挂、支付",tain:"保持、持有",ven:"来",voc:"声音、召唤"};
 const ROOT_ALIASES={"achieve":"cap","accomplish":"com","attain":"tain","acquire":"quir","obtain":"tain","adapt":"apt","adopt":"opt","adjust":"just","appear":"pear","emerge":"merg","occur":"cur","assess":"sess","estimate":"estim","evaluate":"valu","assume":"sum","ensure":"sure","assure":"sure","insure":"sure","preserve":"serv","conserve":"serv","reserve":"serv","promote":"mot","advance":"van","reveal":"vel","expose":"pos","disclose":"close","reduce":"duc","decrease":"creas","diminish":"min","decline":"clin","understand":"stand","comprehend":"prehend","grasp":"rap","explain":"plain","interpret":"pret","illustrate":"lust","indicate":"dic","imply":"ply","suggest":"gest","include":"clud","contain":"tain","involve":"volv","consider":"sid","regard":"gard","view":"vid","claim":"clam","argue":"arg","assert":"sert","maintain":"tain","criticize":"crit","blame":"blam","condemn":"demn","convince":"vinc","persuade":"suad"};
-function rootInfo(g){let words=(g.words||[]).map(w=>typeof w==="string"?w:w.word).filter(Boolean),text=(g.title+" "+words.join(" ")).toLowerCase(),m=g.reason||"",common=(m.match(/(?:共同前缀|共同词根|共同词干)\s*([a-z-]+)/i)||[])[1];if(!common){let clean=words.map(w=>w.toLowerCase().replace(/[^a-z]/g,""));if(clean.length){common=clean.reduce((a,b)=>{let i=0;while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;return a.slice(0,i)},clean[0]);if(common.length<3)common=""}}let root=common||"（本组以拼写相似为主，未判定单一共同词根）";let meaning=ROOT_MEANINGS[root]||"词根含义需结合具体单词理解";let others=words.map(w=>({word:w,root:ROOT_ALIASES[w.toLowerCase()]||w.toLowerCase().replace(/(ation|tion|ment|ness|ful|less|ly|ing|ed|er|or)$/,"" )}));return "共同词根："+root+"\n词根大意："+meaning+"\n\n组内单词的其他词根/词缀提示：\n"+others.map(x=>"• "+x.word+"："+x.root).join("\n")}
+const ROOT_DETAILS={"ab-":"离开、远离","a-":"在……上、使处于某状态","sorb":"吸收、吞食","tract":"拉、引导","tach":"接触、固定","tack":"钉住、攻击","abund":"丰富、充足","academ":"学院、学术","cept":"拿、接受","cess":"走、前进","access":"接近、进入","cid/cad":"落下、发生","-tion":"动作、结果","-ment":"行为、结果","-al":"具有……性质","-ive":"具有……性质","-ance/-ence":"状态、性质"};
+const WORD_DETAILS={
+"aboard":"a-（在……上）+ board（木板、船板）：在船/车/飞机上；学习记忆提示",
+"awake":"a-（处于……状态）+ wake（醒）：醒着的；学习记忆提示",
+"award":"a- + ward（看守、保护）：授予；词源关系较弱，按词形记忆",
+"aware":"a- + ware（注意、留意）：知道的；学习记忆提示",
+"awe":"古英语 awe：敬畏；不是现代英语中可自由拆分的词根",
+"awkward":"awk（笨拙）+ -ward（朝向、状态）：笨拙的；学习记忆提示",
+"abound":"abund（丰富）+ -：大量存在；来自拉丁语 abundare",
+"aloud":"a-（出声地）+ loud（响亮的）：大声地",
+"absence":"ab-（离开）+ -sence（存在）：不在、缺席；历史词源简化提示",
+"absent":"ab-（离开）+ -sent（存在/在场）：缺席的；历史词源简化提示",
+"absorb":"ab-（离开、向内）+ sorb（吸收）：吸收",
+"absorption":"ab- + sorb（吸收）+ -tion（动作/结果）：吸收作用",
+"abstract":"ab-（离开）+ tract（拉）：抽离、抽象",
+"attach":"at-（向、到）+ tach（接触、固定）：附着；学习记忆提示",
+"attachment":"attach（附着）+ -ment（结果/事物）：附件、依恋",
+"attack":"at-（向）+ tack（钉住/攻击）：攻击；学习记忆提示",
+"attract":"at-（向）+ tract（拉）：吸引",
+"attractive":"attract（吸引）+ -ive（具有……性质）：有吸引力的",
+"abundance":"abund（丰富）+ -ance（状态）：丰富、充足",
+"abundant":"abund（丰富）+ -ant（具有……性质）：丰富的",
+"academic":"academ（学院、学术）+ -ic（……的）：学术的",
+"academy":"academ（学院、学术）：学院、学会",
+"accept":"ac-（ad-，向、到）+ cept（拿、接受）：接受",
+"acceptance":"accept（接受）+ -ance（状态）：接受、承认",
+"access":"ac-（ad-，向、到）+ cess（走、进入）：接近、进入",
+"accessary":"access（接近、附属）+ -ary（……的/物）：附属的、附件",
+"accessible":"access（进入）+ -ible（能够……的）：可进入的、可使用的",
+"accessory":"access（附属）+ -ory（……的/物）：附件、附属的",
+"accident":"ac-（ad-，向）+ cid/cad（落下、发生）：偶然发生的事、事故；词源简化提示",
+"accidental":"accident（事故）+ -al（……的）：偶然的、意外的"
+};
+function rootInfo(g){let words=(g.words||[]).map(w=>typeof w==="string"?w:w.word).filter(Boolean),m=g.reason||"",common=(m.match(/(?:共同前缀|共同词根|共同词干)\s*([a-z-]+)/i)||[])[1];if(!common){let clean=words.map(w=>w.toLowerCase().replace(/[^a-z]/g,""));if(clean.length){common=clean.reduce((a,b)=>{let i=0;while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;return a.slice(0,i)},clean[0]);if(common.length<3)common=""}}let root=common||"（本组以拼写相似为主，未判定单一共同词根）";let meaning=ROOT_MEANINGS[root]||ROOT_DETAILS[root]||"词根含义需结合具体单词理解";let others=words.map(w=>({word:w,detail:WORD_DETAILS[w.toLowerCase()]||((ROOT_ALIASES[w.toLowerCase()]||w.toLowerCase().replace(/(ation|tion|ment|ness|ful|less|ly|ing|ed|er|or)$/,""))+"：学习记忆提示")}));return "共同词根："+root+"\n词根大意："+meaning+"\n\n组内单词的词根/词缀组成与中文提示：\n"+others.map(x=>"• "+x.word+"："+x.detail).join("\n")}
 function answer(g){if(g.deck==="conf")return g.words.map(w=>w.word+"  "+w.phonetic+"\n"+w.meaning).join("\n\n")+"\n\n"+rootInfo(g)+"\n\n相似分组提示："+g.reason;
 return "本组大致含义："+g.overall+"\n\n本组常见搭配："+g.collocations+(g.example?"\n\n例句："+g.example:"")+"\n\n记忆重点：先记住这些词大致表达相近的意思，做题时结合上下文即可。"}
 function reveal(){if(!list[idx])return;shown=true;$("back").classList.remove("hidden")}
